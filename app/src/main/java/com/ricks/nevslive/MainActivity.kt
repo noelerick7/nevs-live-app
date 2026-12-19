@@ -49,7 +49,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : androidx.activity.ComponentActivity() {
     companion object {
         const val SERVER = "https://whatching-server.onrender.com"
-        const val VERSION = "1.0.0"
+        const val VERSION = "1.0.1"
         const val REQ_PERM = 10
         const val REQ_SCREEN = 11
         const val REQ_GALLERY = 12
@@ -74,7 +74,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     private var facingBack = false
     private var flashOn = false
     private var quality = "720p"
-    private var accountName = "Erick Noel"
+    private var accountName = "NEVS LIVE"
     private var platforms: JSONObject? = null
 
     private var liveId: Long = 0
@@ -92,7 +92,8 @@ class MainActivity : androidx.activity.ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        accountName = prefs.getString("name", "Erick Noel") ?: "Erick Noel"
+        accountName = prefs.getString("name", "NEVS LIVE") ?: "NEVS LIVE"
+        deviceId() // UUID lokal, san kont
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.parseColor("#111111"))
         }
@@ -102,8 +103,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         setContentView(root)
         ensurePermissions()
         showTab("LIVE")
-        if (prefs.getString("token", null).isNullOrEmpty()) loginDialog()
-        else refreshStatus()
+refreshStatus()
     }
 
     override fun onDestroy() {
@@ -363,7 +363,6 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun readyFlow() {
-        if (prefs.getString("token", null).isNullOrEmpty()) { loginDialog(); return }
         when (mode) {
             "Screen" -> if (projection == null) requestScreen() else goLiveSheet()
             "Galeri" -> if (galleryUri == null) pickGallery() else goLiveSheet()
@@ -406,7 +405,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
         if (yt?.optBoolean("connected") == true) states.add("▶️ YouTube konekte")
         if (!prefs.getString("custom_url", "").isNullOrEmpty()) states.add("🔗 Custom RTMP pare")
         card.addView(tv(
-            if (states.isEmpty()) "Live la ap ale sou NEVIATALK. Konekte Facebook/YouTube nan CONNECT pou l ale la tou."
+            if (states.isEmpty()) "Konekte Facebook/YouTube nan CONNECT, oswa mete kle RTMP, pou live la ale sou platfòm ou yo."
             else states.joinToString("  •  ") + " — live la ap ale la otomatikman.",
             13f, Color.parseColor("#E8F542")
         ).apply { setPadding(0, dp(10), 0, 0) })
@@ -736,7 +735,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
             liveId = id; streaming = true; liveStartedAt = System.currentTimeMillis()
             connectWs(); startFrameThread(); startAudioThread()
             showTab("LIVE")
-            toast("🔴 Live la ap mache sou NEVIATALK" +
+            toast("🔴 Live la ap mache" +
                 if (platforms?.optJSONObject("facebook")?.optBoolean("connected") == true ||
                     platforms?.optJSONObject("youtube")?.optBoolean("connected") == true)
                     " epi sou platfòm ki konekte yo." else ".")
@@ -744,8 +743,7 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     private fun connectWs() {
-        val token = prefs.getString("token", "") ?: ""
-        val req = Request.Builder().url(SERVER.replace("https://", "wss://") + "/ws?token=" + token).build()
+        val req = Request.Builder().url(SERVER.replace("https://", "wss://") + "/ws?deviceId=" + deviceId()).build()
         ws = http.newWebSocket(req, object : WebSocketListener() {
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 if (streaming) main.postDelayed({ if (streaming) connectWs() }, 3000)
@@ -852,67 +850,16 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     // ---------- kont / login / meni ----------
-    private fun loginDialog() {
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(10), dp(20), 0)
-        }
-        col.addView(tv("Konekte kont NEVIATALK admin nan pou w ka fè live.", 14f, Color.GRAY))
-        val phone = EditText(this).apply {
-            hint = "Nimewo telefòn (+509…)"; setText(prefs.getString("phone", ""))
-        }
-        val email = EditText(this).apply {
-            hint = "Email kont la"; setText(prefs.getString("email", ""))
-        }
-        col.addView(phone); col.addView(email)
-        AlertDialog.Builder(this).setTitle("NEVS LIVE — Konekte")
-            .setView(col).setCancelable(false)
-            .setPositiveButton("Voye kòd la") { _, _ ->
-                prefs.edit().putString("phone", phone.text.toString().trim())
-                    .putString("email", email.text.toString().trim()).apply()
-                apiNoAuth("POST", "/login", JSONObject()
-                    .put("phone", phone.text.toString().trim())
-                    .put("email", email.text.toString().trim())) { j ->
-                    if (j?.has("error") == true) { toast(j.optString("error")); loginDialog() }
-                    else codeDialog(phone.text.toString().trim())
-                }
-            }.show()
-    }
-
-    private fun codeDialog(phone: String) {
-        val input = EditText(this).apply {
-            hint = "Kòd 6 chif ki vini nan email la"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        }
-        AlertDialog.Builder(this).setTitle("Kòd konfimasyon")
-            .setView(input).setCancelable(false)
-            .setPositiveButton("Konekte") { _, _ ->
-                apiNoAuth("POST", "/login/verify", JSONObject()
-                    .put("phone", phone).put("code", input.text.toString().trim())) { j ->
-                    val token = j?.optString("token")
-                    if (!token.isNullOrEmpty()) {
-                        val name = j.optJSONObject("me")?.optString("name")
-                            ?: j.optString("name").ifEmpty { "Erick Noel" }
-                        accountName = name
-                        prefs.edit().putString("token", token).putString("name", name).apply()
-                        toast("Byenveni, $name ✅"); refreshStatus(); showTab("LIVE")
-                    } else { toast(j?.optString("error") ?: "Kòd la pa bon."); codeDialog(phone) }
-                }
-            }.show()
-    }
-
     private fun accountDialog() {
         AlertDialog.Builder(this).setTitle(accountName)
-            .setMessage("NEVS LIVE v$VERSION\nKont NEVIATALK admin nan konekte.")
-            .setPositiveButton("OK", null)
-            .setNegativeButton("Dekonekte") { _, _ ->
-                prefs.edit().remove("token").apply(); loginDialog()
-            }.show()
+            .setMessage("NEVS LIVE v$VERSION\nPa bezwen kont. Aparèy sa a gen pwòp idantite lokal li.")
+            .setPositiveButton("OK", null).show()
     }
 
     private fun menuDialog() {
         AlertDialog.Builder(this).setTitle("NEVS LIVE v$VERSION")
             .setItems(arrayOf("🔄 Verifye mizajou", "📡 Platfòm yo (CONNECT)",
-                "⚙ Kalite videyo ($quality)", "👤 Kont mwen")) { _, which ->
+                "⚙ Kalite videyo ($quality)", "ℹ️ Sou app la")) { _, which ->
                 when (which) {
                     0 -> checkUpdate()
                     1 -> showTab("CONNECT")
@@ -977,6 +924,15 @@ class MainActivity : androidx.activity.ComponentActivity() {
     }
 
     // ---------- rezo ----------
+    private fun deviceId(): String {
+        var id = prefs.getString("device_id", null)
+        if (id.isNullOrEmpty()) {
+            id = java.util.UUID.randomUUID().toString()
+            prefs.edit().putString("device_id", id).apply()
+        }
+        return id
+    }
+
     private fun refreshStatus(after: (() -> Unit)? = null) {
         api("GET", "/nevs-live/status", null) { j ->
             if (j != null && !j.has("error")) {
@@ -991,12 +947,11 @@ class MainActivity : androidx.activity.ComponentActivity() {
 
     private fun api(method: String, path: String, body: JSONObject?,
                     cb: (JSONObject?) -> Unit) {
-        val token = prefs.getString("token", "") ?: ""
         bg.execute {
             var result: JSONObject? = null
             try {
                 val b = Request.Builder().url(SERVER + path)
-                    .header("Authorization", "Bearer $token")
+                    .header("X-Device-Id", deviceId())
                 if (method == "POST") b.post((body ?: JSONObject()).toString()
                     .toRequestBody("application/json".toMediaType()))
                 http.newCall(b.build()).execute().use { res ->
@@ -1009,20 +964,4 @@ class MainActivity : androidx.activity.ComponentActivity() {
         }
     }
 
-    private fun apiNoAuth(method: String, path: String, body: JSONObject,
-                          cb: (JSONObject?) -> Unit) {
-        bg.execute {
-            var result: JSONObject? = null
-            try {
-                val b = Request.Builder().url(SERVER + path)
-                    .post(body.toString().toRequestBody("application/json".toMediaType()))
-                http.newCall(b.build()).execute().use { res ->
-                    result = JSONObject(res.body?.string() ?: "{}")
-                }
-            } catch (e: Exception) {
-                result = JSONObject().put("error", "Sèvè a pa reponn. Verifye entènèt la.")
-            }
-            main.post { cb(result) }
-        }
-    }
 }
