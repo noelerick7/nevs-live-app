@@ -49,7 +49,7 @@ import java.util.concurrent.TimeUnit
 class MainActivity : androidx.activity.ComponentActivity() {
     companion object {
         const val SERVER = "https://whatching-server.onrender.com"
-        const val VERSION = "1.0.1"
+        const val VERSION = "1.0.2"
         const val REQ_PERM = 10
         const val REQ_SCREEN = 11
         const val REQ_GALLERY = 12
