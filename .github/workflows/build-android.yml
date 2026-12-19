@@ -16,11 +16,11 @@ jobs:
         with: { gradle-version: "8.7" }
       - run: gradle assembleDebug --stacktrace
       - run: cp app/build/outputs/apk/debug/app-debug.apk NevLive.apk
-      - name: Publish release v1.0.0
+      - name: Publish release v1.0.1
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v1.0.0 NevLive.apk --repo "$GITHUB_REPOSITORY" \
-            --title "NEVS LIVE Android v1.0.0" \
+          gh release create v1.0.1 NevLive.apk --repo "$GITHUB_REPOSITORY" \
+            --title "NEVS LIVE Android v1.0.1" \
             --notes "NEVS LIVE: app live sèlman. Konekte kont NEVIATALK admin nan, konekte Facebook/YouTube nan CONNECT, chwazi Camera/Screen/Galeri, Ready, Go Live." \
-            || gh release upload v1.0.0 NevLive.apk --clobber --repo "$GITHUB_REPOSITORY"
+            || gh release upload v1.0.1 NevLive.apk --clobber --repo "$GITHUB_REPOSITORY"
