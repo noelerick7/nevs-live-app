@@ -14,7 +14,7 @@ App Android pou fè live sèlman, tankou PRISM Live, ak logo NEVS la.
 - Mizajou: meni ••• → Verifye mizajou
 
 ## Kijan pou w itilize l
-1. Louvri app la, konekte kont NEVIATALK admin nan (nimewo + email, kòd la vini nan email)
+1. Louvri app la — pa bezwen kont, li louvri dirèkteman sou LIVE
 2. CONNECT → peze Facebook / YouTube → konekte kont ou a
 3. LIVE → chwazi Camera, Screen oswa Galeri → **Ready** → **Go Live**
 4. Kanpe live la ak bouton wouj la
