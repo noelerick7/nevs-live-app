@@ -5,9 +5,21 @@ android {
     defaultConfig {
         applicationId = "com.ricks.nevslive"
         minSdk = 26; targetSdk = 35
-        versionCode = 10001; versionName = "1.0.1"
+        versionCode = 10002; versionName = "1.0.2"
+    }
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("NEVS_LIVE_KEYSTORE_PATH")
+            if (!ks.isNullOrBlank()) {
+                storeFile = file(ks)
+                storePassword = System.getenv("NEVS_LIVE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NEVS_LIVE_KEY_ALIAS")
+                keyPassword = System.getenv("NEVS_LIVE_KEY_PASSWORD")
+            }
+        }
     }
     buildTypes { release { isMinifyEnabled = false
+        signingConfig = if (!System.getenv("NEVS_LIVE_KEYSTORE_PATH").isNullOrBlank()) signingConfigs.getByName("release") else signingConfigs.getByName("debug")
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
