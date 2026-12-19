@@ -23,3 +23,7 @@ App Android pou fè live sèlman, tankou PRISM Live, ak logo NEVS la.
 - Fòk sèvè NEVIATALK la konfigire pou koneksyon Facebook/YouTube la (OAuth); san sa, bouton yo di « poko konfigire » epi kle manyèl yo rete opsyon an
 - Imaj la voye ~8/segonn an JPEG, son an mikwo telefòn nan (PCM); kalite 480p/720p/1080p
 - APK debug pou premye tès; anvan distribisyon piblik, fòk yon keystore release fiks
+
+
+## Enstalasyon v1.0.2
+Si v1.0.0/v1.0.1 deja sou telefòn nan, dezinstale ansyen an yon sèl fwa anvan v1.0.2 (siyati a chanje pou yon siyati fiks). Apre v1.0.2, mizajou yo ap enstale sou ansyen an san dezinstale.
