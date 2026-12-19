@@ -14,13 +14,27 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v3
         with: { gradle-version: "8.7" }
-      - run: gradle assembleDebug --stacktrace
-      - run: cp app/build/outputs/apk/debug/app-debug.apk NevLive.apk
-      - name: Publish release v1.0.1
+      - name: Decode release keystore
+        env:
+          NEVS_LIVE_KEYSTORE_B64: ${{ secrets.NEVS_LIVE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$NEVS_LIVE_KEYSTORE_B64" ]; then
+            echo "$NEVS_LIVE_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/nevs-live-release.keystore"
+            echo "NEVS_LIVE_KEYSTORE_PATH=$RUNNER_TEMP/nevs-live-release.keystore" >> "$GITHUB_ENV"
+          else
+            echo "::warning::NEVS_LIVE signing secrets absent, falling back to debug signing"
+          fi
+      - run: gradle assembleRelease --stacktrace
+        env:
+          NEVS_LIVE_KEYSTORE_PASSWORD: ${{ secrets.NEVS_LIVE_KEYSTORE_PASSWORD }}
+          NEVS_LIVE_KEY_ALIAS: ${{ secrets.NEVS_LIVE_KEY_ALIAS }}
+          NEVS_LIVE_KEY_PASSWORD: ${{ secrets.NEVS_LIVE_KEY_PASSWORD }}
+      - run: cp app/build/outputs/apk/release/app-release.apk NevLive.apk
+      - name: Publish release v1.0.2
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v1.0.1 NevLive.apk --repo "$GITHUB_REPOSITORY" \
-            --title "NEVS LIVE Android v1.0.1" \
-            --notes "NEVS LIVE: app live sèlman. Konekte kont NEVIATALK admin nan, konekte Facebook/YouTube nan CONNECT, chwazi Camera/Screen/Galeri, Ready, Go Live." \
-            || gh release upload v1.0.1 NevLive.apk --clobber --repo "$GITHUB_REPOSITORY"
+          gh release create v1.0.2 NevLive.apk --repo "$GITHUB_REPOSITORY" \
+            --title "NEVS LIVE Android v1.0.2" \
+            --notes "NEVS LIVE: app live sèlman. San kont: konekte Facebook/YouTube nan CONNECT, chwazi Camera/Screen/Galeri, Ready, Go Live." \
+            || gh release upload v1.0.2 NevLive.apk --clobber --repo "$GITHUB_REPOSITORY"
